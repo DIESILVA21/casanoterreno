@@ -99,6 +99,15 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(-
 .gl td.v{text-align:right;white-space:nowrap;font-weight:600}.gl small{color:var(--mute)}
 .del{min-width:40px;min-height:40px;border:0;background:transparent;color:var(--mute);font-size:20px;cursor:pointer}
 @media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}.f3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tut{background:var(--dark);color:#f6f4ee;border-radius:14px;overflow:hidden}
+.tut summary{list-style:none;cursor:pointer;min-height:56px;display:flex;align-items:center;gap:12px;padding:10px 16px;font-weight:700;font-size:16px}
+.tut summary::-webkit-details-marker{display:none}
+.tut summary small{color:#c9c6bd;font-weight:500}
+.tut .pl{flex:none;width:34px;height:34px;border-radius:50%;background:var(--gold);position:relative}
+.tut .pl::after{content:"";position:absolute;left:13px;top:10px;border-left:11px solid var(--dark);border-top:7px solid transparent;border-bottom:7px solid transparent}
+.tut[open] .pl{transform:rotate(90deg)}
+.tv{padding:0 16px 16px;display:flex;justify-content:center}
+.tv video{width:100%;max-width:360px;aspect-ratio:9/16;max-height:72vh;border-radius:12px;background:#000;display:block}
 .card .pic{position:relative;display:block}
 .play{position:absolute;left:12px;bottom:12px;display:inline-flex;align-items:center;gap:6px;background:rgba(24,25,31,.82);color:#fff;font-weight:600;font-size:14px;padding:7px 12px 7px 10px;border-radius:999px}
 .play::before{content:"";border-left:11px solid var(--gold);border-top:7px solid transparent;border-bottom:7px solid transparent}
@@ -169,6 +178,10 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(-
 </div>
 
 <div class="tab" id="t-calc" hidden>
+<div class="band" style="padding-bottom:0"><div class="wrap">
+  <details class="tut"><summary><span class="pl"></span>Veja como usar <small>· 1 min</small></summary>
+  <div class="tv"><video controls playsinline preload="none" poster="vid/tutorial_calc.jpg" src="vid/tutorial.mp4"></video></div></details>
+</div></div>
 <section class="band"><div class="wrap two">
   <div class="panel">
     <h2>Medidas do cômodo</h2>
@@ -204,6 +217,10 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(-
 </div>
 
 <div class="tab" id="t-obra" hidden>
+<div class="band" style="padding-bottom:0"><div class="wrap">
+  <details class="tut"><summary><span class="pl"></span>Veja como usar <small>· 30 s</small></summary>
+  <div class="tv"><video controls playsinline preload="none" poster="vid/tutorial_obra.jpg" src="vid/tutorial.mp4#t=40.5"></video></div></details>
+</div></div>
 <section class="band"><div class="wrap two">
   <div class="panel">
     <h2>Anotar um gasto</h2>
@@ -378,6 +395,7 @@ function tab(){
   const h=location.hash.slice(1);
   const t=h==='calculadora'?'calc':h==='minha-obra'?'obra':'casas';
   for(const k of Object.keys(TABS))$('t-'+k).hidden=k!==t;
+  document.querySelectorAll('.tut video').forEach(v=>{try{v.pause();}catch(e){}});
   document.querySelectorAll('.tabs a').forEach(a=>{if(a.dataset.t===t)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
   $('ht').textContent=TABS[t][0];$('hp').textContent=TABS[t][1];
   if(t==='calc')calc();if(t==='obra')obra();
