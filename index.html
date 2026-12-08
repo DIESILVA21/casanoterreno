@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qual casa cabe no meu terreno?</title>
+<meta name="claude:search" content="Ferramenta para descobrir quais plantas de casa cabem em um terreno. A pessoa informa a frente e o fundo do terreno, quantos quartos quer e se quer piscina, e vê um desenho do lote com as plantas que cabem, com foto 3D, vídeo, preço e botão de compra. Tem também uma calculadora de material (blocos, piso, argamassa, tinta) e um controle de gastos e etapas da obra. Parece uma planta de levantamento de lote com cotas, em verde e dourado.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: amigo que entende de obra, direto e animado, sem prometer o que a planta não tem
+   IDEA: a prancha de levantamento do lote, com cotas vermelhas e o lote verde visto de cima
+   PICTURE: o terreno da pessoa desenhado ao vivo, com rua, cotas e as casas que cabem
+   COLOUR and TYPE: grafite #18191f, ouro #f0b432, grama #4e8a3c, cota #c2402a; Montserrat
+   LAYOUT: título, desenho do lote ao lado dos controles, depois os cards de casas e a oferta do pacote */
+:root{color-scheme:light dark;--bg:light-dark(#f6f4ee,#121317);--card:light-dark(#ffffff,#1c1e24);--ink:light-dark(#18191f,#f1efe8);--mute:light-dark(#5c5f68,#a7aab3);--line:light-dark(#e2ded3,#2c2f37);--gold:#f0b432;--grass:light-dark(#4e8a3c,#3f7431);--grass2:light-dark(#5d9b49,#4a823a);--road:light-dark(#4a4c53,#2a2c32);--cota:#c2402a;--dark:#18191f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 Montserrat,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Montserrat,system-ui,sans-serif;font-weight:700;line-height:1.1;margin:0;text-wrap:balance}
+.top{background:var(--dark);color:#f6f4ee;padding:22px max(5vw,16px) 26px}
+.top,.tabs{font-family:Barlow,system-ui,sans-serif}.top p{font-size:16px}.top .who{color:var(--gold);font-weight:600;font-size:14px}
+.top h1{font-family:"Barlow Condensed",Barlow,system-ui,sans-serif;font-size:clamp(34px,6vw,52px);font-weight:700;letter-spacing:0;line-height:1.05;margin-top:6px}
+.top p{margin:8px 0 0;color:#c9c6bd;max-width:60ch}
+.band{padding:clamp(20px,4vw,44px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.tool{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(18px,3vw,36px);align-items:start}
+.lot{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.fig{position:relative;height:clamp(300px,46vw,440px)}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.sum{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px;font-weight:600}
+.sum b{font-family:Montserrat,system-ui,sans-serif;font-weight:800;font-size:24px;color:var(--grass)}
+.ctl{display:grid;gap:18px}
+.ctl label,.lab{font-weight:600;font-size:15px;display:block;margin-bottom:6px}
+.dims{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.num{display:flex;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.num button{width:44px;height:48px;border:0;background:transparent;color:var(--ink);font-size:22px;cursor:pointer}
+.num input{flex:1;width:100%;height:48px;border:0;background:transparent;color:var(--ink);font:600 20px Montserrat,system-ui,sans-serif;text-align:center}
+.num span{padding-right:4px;color:var(--mute);font-size:14px}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:500 15px Montserrat,system-ui,sans-serif;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--dark);color:var(--gold);border-color:var(--dark)}
+:root[data-theme=dark] .chip[aria-pressed=true]{background:var(--gold);color:var(--dark)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .chip[aria-pressed=true]{background:var(--gold);color:var(--dark)}}
+.res-h{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.res-h h2{font-size:clamp(24px,3.4vw,32px)}
+.res-h p{margin:0;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.card img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:var(--line)}
+.card .in{padding:14px;display:flex;flex-direction:column;gap:8px;flex:1}
+.card h3{font-size:19px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:13px;font-weight:600;padding:3px 9px;border-radius:999px;background:light-dark(#eef3ea,#233020);color:light-dark(#2f5f22,#a9d494)}
+.fit{font-size:14px;color:var(--mute)}
+.fit b{color:var(--ink)}
+.buy{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:6px}
+.price{font:800 22px Montserrat,system-ui,sans-serif;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 16px;border-radius:10px;background:var(--gold);color:var(--dark);font-weight:700;text-decoration:none;white-space:nowrap}
+.near{opacity:.92}
+.near .fit{color:var(--cota)}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:18px;color:var(--mute)}
+.pack{background:var(--dark);color:#f6f4ee;border-radius:16px;padding:clamp(18px,3vw,28px);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;margin-top:22px}
+.pack h3{font-size:clamp(22px,3vw,28px);color:#fff}
+.pack p{margin:6px 0 0;color:#c9c6bd}
+.foot{color:var(--mute);font-size:14px;max-width:80ch}
+.tabs{position:sticky;top:0;z-index:10;background:var(--dark);border-top:1px solid #2c2e36;padding:0 max(5vw,16px)}
+.tabs .wrap{display:flex;gap:4px;overflow-x:auto}
+.tabs a{flex:none;min-height:48px;display:inline-flex;align-items:center;padding:0 16px;color:#c9c6bd;text-decoration:none;font-weight:600;border-bottom:3px solid transparent}
+.tabs a[aria-current=page]{color:#fff;border-bottom-color:var(--gold)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(16px,3vw,32px);align-items:start}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(14px,2.5vw,22px)}
+.panel h2{font-size:21px;margin-bottom:10px}
+.f3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.f2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.f2 .wide{grid-column:1/-1}.f2 .end{grid-column:1/-1;display:flex;justify-content:flex-end}
+.panel label{display:grid;gap:4px;font-weight:600;font-size:14px}
+.panel input,.panel select{width:100%;min-height:46px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:500 16px Montserrat,system-ui,sans-serif;padding:0 10px}
+.u{display:flex;align-items:center;gap:6px;font-weight:500;color:var(--mute)}
+.btn{border:0;cursor:pointer;font:700 16px Montserrat,system-ui,sans-serif}
+.outs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.out{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.out small{display:block;color:var(--mute);font-weight:600}
+.out b{display:block;font:800 clamp(24px,3.6vw,32px)/1.1 Montserrat,system-ui,sans-serif;margin:4px 0 2px}
+.out span{font-size:14px;color:var(--mute)}
+.prog{height:12px;border-radius:999px;background:var(--line);overflow:hidden}.prog div{height:100%;width:0;background:var(--grass);border-radius:999px}
+.prog div.over{background:var(--cota)}
+.ck{display:grid;gap:6px;margin-top:10px}
+.ck label{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:500;font-size:15px;padding:0 6px;border-radius:8px}
+.ck input{width:22px;height:22px;min-height:0;accent-color:var(--grass)}
+.ck label:has(input:checked){color:var(--mute);text-decoration:line-through}
+.tot{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.tot b{font:800 30px Montserrat,system-ui,sans-serif}
+.erow{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:8px;align-items:center;font-size:14px;margin-top:8px}
+.erow .bar{height:10px;border-radius:999px;background:var(--line);overflow:hidden}.erow .bar i{display:block;height:100%;background:var(--gold)}
+.erow b{white-space:nowrap}
+.gl{width:100%;border-collapse:collapse;font-size:15px}.gl td{padding:9px 4px;border-top:1px solid var(--line);vertical-align:top}
+.gl td.v{text-align:right;white-space:nowrap;font-weight:600}.gl small{color:var(--mute)}
+.del{min-width:40px;min-height:40px;border:0;background:transparent;color:var(--mute);font-size:20px;cursor:pointer}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}.f3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.card .pic{position:relative;display:block}
+.play{position:absolute;left:12px;bottom:12px;display:inline-flex;align-items:center;gap:6px;background:rgba(24,25,31,.82);color:#fff;font-weight:600;font-size:14px;padding:7px 12px 7px 10px;border-radius:999px}
+.play::before{content:"";border-left:11px solid var(--gold);border-top:7px solid transparent;border-bottom:7px solid transparent}
+.card h3 a{color:inherit;text-decoration:none}
+.more{font-weight:600;color:var(--ink);font-size:15px}
+#det{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto;display:none}
+#det.on{display:block}
+.dbar{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:10px max(4vw,12px);background:var(--dark);color:#f6f4ee}
+.back{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid #3a3c44;background:transparent;color:#f6f4ee;font:600 15px Montserrat,system-ui,sans-serif;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.dbar span{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dwrap{max-width:1000px;margin:0 auto;padding:16px max(4vw,12px) 110px;display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:24px;align-items:start}
+.vid{background:#000;border-radius:14px;overflow:hidden;aspect-ratio:9/16;max-height:78vh;margin:0 auto;width:100%}
+.vid video{width:100%;height:100%;display:block;object-fit:contain;background:#000}
+.dinfo{display:grid;gap:12px}
+.dinfo h2{font-size:clamp(24px,4vw,34px)}
+.ok{font-weight:600;padding:10px 12px;border-radius:10px;background:light-dark(#eef3ea,#233020);color:light-dark(#2f5f22,#a9d494)}
+.no{font-weight:600;padding:10px 12px;border-radius:10px;background:light-dark(#fbe9e5,#3a201b);color:light-dark(#9a2f1d,#f0a493)}
+.dinfo ul{margin:0;padding-left:20px}
+.dinfo img{width:100%;border-radius:12px;display:block}
+.dbuy{position:fixed;left:0;right:0;bottom:0;z-index:3;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px max(4vw,12px) calc(12px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
+.dbuy .btn{min-height:50px;font-size:17px;padding:0 22px}
+@media(max-width:760px){.tool{grid-template-columns:minmax(0,1fr)}.pack{grid-template-columns:minmax(0,1fr)}.dwrap{grid-template-columns:minmax(0,1fr)}.vid{max-height:62vh;width:auto;height:62vh}}
+@media(prefers-reduced-motion:no-preference){.house{transition:opacity .25s}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="who">@matheusdicasconstrucao</div>
+  <h1 id="ht">Qual casa cabe no seu terreno?</h1>
+  <p id="hp">Coloque a medida do seu terreno e veja na hora quais plantas foram feitas pra ele.</p>
+</div></header>
+<nav class="tabs" aria-label="Ferramentas"><div class="wrap">
+  <a href="#casas" data-t="casas">Casas</a><a href="#calculadora" data-t="calc">Calculadora</a><a href="#minha-obra" data-t="obra">Minha obra</a>
+</div></nav>
+
+<main>
+<div class="tab" id="t-casas">
+<section class="band"><div class="wrap tool">
+  <div class="lot">
+    <div class="fig"><svg id="lot" role="img" aria-label="Desenho do seu terreno"></svg></div>
+    <div class="sum"><span>Seu terreno: <span id="area">200</span> m²</span><span><b id="count">0</b> casas cabem</span></div>
+  </div>
+  <div class="ctl">
+    <div>
+      <span class="lab">Medida do terreno (em metros)</span>
+      <div class="dims">
+        <div><label for="w">Frente</label><div class="num"><button type="button" data-step="w,-1" aria-label="Diminuir frente">−</button><input id="w" type="number" inputmode="decimal" min="3" max="100" step="0.5" value="10"><span>m</span><button type="button" data-step="w,1" aria-label="Aumentar frente">+</button></div></div>
+        <div><label for="d">Fundo</label><div class="num"><button type="button" data-step="d,-1" aria-label="Diminuir fundo">−</button><input id="d" type="number" inputmode="decimal" min="5" max="200" step="0.5" value="20"><span>m</span><button type="button" data-step="d,1" aria-label="Aumentar fundo">+</button></div></div>
+      </div>
+    </div>
+    <div><span class="lab">Medidas comuns</span><div class="chips" id="presets"></div></div>
+    <div><span class="lab">Quantos quartos?</span><div class="chips" id="q"></div></div>
+    <div><span class="lab">Piscina?</span><div class="chips" id="p"></div></div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <div class="res-h"><h2 id="rt">Casas que cabem no seu terreno</h2><p id="rs"></p></div>
+  <div class="grid" id="list"></div>
+  <div id="nearBox"></div>
+  <div class="pack">
+    <div><h3>Ainda em dúvida? Leve as 14 plantas.</h3>
+    <p>Coleção Completa: cada casa com planta em PDF com medidas, vídeo do passeio e imagens 3D. Dá pra comparar todas com calma antes de decidir.</p></div>
+    <a class="btn" href="https://pay.kiwify.com.br/UdG051E" target="_blank" rel="noopener">Quero as 14 por R$ 47</a>
+  </div>
+  <p class="foot">As plantas são modelos de referência com medidas, vista 3D e quadro de áreas. Pra construir, você precisa de um engenheiro ou arquiteto responsável e do projeto aprovado na prefeitura. A planta não traz orçamento de obra.</p>
+</div></section>
+</div>
+
+<div class="tab" id="t-calc" hidden>
+<section class="band"><div class="wrap two">
+  <div class="panel">
+    <h2>Medidas do cômodo</h2>
+    <div class="f3">
+      <label>Comprimento<span class="u"><input id="cc" type="number" inputmode="decimal" step="0.1" min="0" value="4"> m</span></label>
+      <label>Largura<span class="u"><input id="cl" type="number" inputmode="decimal" step="0.1" min="0" value="3"> m</span></label>
+      <label>Altura da parede<span class="u"><input id="ch" type="number" inputmode="decimal" step="0.1" min="0" value="2.8"> m</span></label>
+      <label>Portas<span class="u"><input id="cpo" type="number" inputmode="numeric" step="1" min="0" value="1"> un</span></label>
+      <label>Janelas<span class="u"><input id="cja" type="number" inputmode="numeric" step="1" min="0" value="1"> un</span></label>
+    </div>
+    <h2 style="margin-top:18px">Materiais</h2>
+    <div class="f2">
+      <label>Tipo de bloco<select id="cbl">
+        <option value="0.19,0.19">Cerâmico 9x19x19</option>
+        <option value="0.29,0.19" selected>Cerâmico 9x19x29 / 14x19x29</option>
+        <option value="0.39,0.19">Concreto 14x19x39</option>
+      </select></label>
+      <label>Piso: m² por caixa<span class="u"><input id="ccx" type="number" inputmode="decimal" step="0.01" min="0.1" value="2.0"> m²</span></label>
+      <label>Tinta: rende por demão (lata 18 L)<span class="u"><input id="crd" type="number" inputmode="decimal" step="10" min="10" value="250"> m²</span></label>
+      <label>Demãos de tinta<span class="u"><input id="cdm" type="number" inputmode="numeric" step="1" min="1" value="2"></span></label>
+    </div>
+    <div class="chips" style="margin-top:12px">
+      <button type="button" class="chip" id="cdg" aria-pressed="false">Piso na diagonal</button>
+      <button type="button" class="chip" id="ctt" aria-pressed="true">Pintar o teto também</button>
+    </div>
+  </div>
+  <div>
+    <div class="outs" id="cout"></div>
+    <p class="foot">Contas aproximadas, já com margem de perda (10% em blocos e piso, 15% no piso em diagonal). Portas contam como 0,80 x 2,10 m e janelas como 1,20 x 1,20 m. Confira o rendimento na embalagem e confirme as quantidades com o profissional da sua obra.</p>
+    <div class="pack" style="margin-top:14px"><div><h3>Ainda não escolheu a planta?</h3><p>Veja quais casas cabem no seu terreno.</p></div><a class="btn" href="#casas">Ver as casas</a></div>
+  </div>
+</div></section>
+</div>
+
+<div class="tab" id="t-obra" hidden>
+<section class="band"><div class="wrap two">
+  <div class="panel">
+    <h2>Anotar um gasto</h2>
+    <form id="of" class="f2">
+      <label>Data<input id="od" type="date" required></label>
+      <label>Etapa<select id="oe"></select></label>
+      <label class="wide">O que foi<input id="ods" type="text" maxlength="80" placeholder="Ex.: 20 sacos de cimento" required></label>
+      <label>Valor<span class="u">R$ <input id="ov" type="number" inputmode="decimal" step="0.01" min="0.01" required></span></label>
+      <div class="end"><button class="btn" type="submit">Anotar</button></div>
+    </form>
+    <h2 style="margin-top:22px">Etapas da obra</h2>
+    <div class="prog"><div id="opb"></div></div><p class="foot" id="opt"></p>
+    <div id="ock" class="ck"></div>
+  </div>
+  <div>
+    <div class="panel">
+      <div class="tot"><span>Total gasto</span><b id="ot">R$ 0,00</b></div>
+      <label style="margin-top:8px">Quanto pretende gastar? (opcional)<span class="u">R$ <input id="ob" type="number" inputmode="decimal" step="100" min="0" placeholder="0"></span></label>
+      <div class="prog" style="margin-top:10px"><div id="obb"></div></div><p class="foot" id="obt"></p>
+      <div id="oet"></div>
+    </div>
+    <div class="panel" style="margin-top:14px">
+      <div class="res-h" style="margin:0 0 6px"><h2 style="font-size:26px">Gastos anotados</h2><button type="button" class="chip" id="ocp">Copiar planilha</button></div>
+      <p class="foot" id="omsg" role="status"></p>
+      <div id="ol"></div>
+    </div>
+    <p class="foot">Seus dados ficam salvos só neste celular, neste navegador. Use "Copiar planilha" pra guardar uma cópia.</p>
+  </div>
+</div></section>
+</div>
+</main>
+
+<section id="det" aria-modal="true" role="dialog" aria-labelledby="dt">
+  <div class="dbar"><a class="back" href="#inicio">← Voltar</a><span id="dbt"></span></div>
+  <div class="dwrap">
+    <div class="vid"><video id="dv" controls playsinline preload="metadata"></video></div>
+    <div class="dinfo">
+      <h2 id="dt"></h2>
+      <div class="tags" id="dtags"></div>
+      <div id="dfit"></div>
+      <div>
+        <b>O que vem no seu acesso:</b>
+        <ul><li>Planta baixa em PDF com todas as medidas</li><li>Vista 3D e quadro de áreas</li><li>3 bônus: checklist da obra, planilha de gastos e guia da prefeitura</li></ul>
+      </div>
+      <img id="dimg" alt="">
+      <p class="foot">Modelo de referência: pra construir, precisa de engenheiro ou arquiteto e de aprovação na prefeitura. Não traz orçamento de obra.</p>
+    </div>
+  </div>
+  <div class="dbuy"><span class="price" id="dp"></span><a class="btn" id="db" target="_blank" rel="noopener">Quero essa planta</a></div>
+</section>
+
+<script>
+{
+const H=[
+ {id:'3quartos',n:'Casa 3 Quartos 60m²',w:10,d:20,q:3,pool:0,area:60,tags:['3 quartos','60 m²'],p:'19,90',u:'7hJn6GJ'},
+ {id:'8x25',n:'Casa 8x25 com Piscina de Fibra',w:8,d:25,q:2,pool:1,tags:['2 quartos','Piscina','Área gourmet'],p:'24,90',u:'lEl7BPq'},
+ {id:'2suites',n:'Casa 2 Suítes 57m²',w:8,d:20,q:2,pool:0,area:57,tags:['2 suítes','57 m²'],p:'24,90',u:'KnRb8gz'},
+ {id:'gourmet',n:'Casa 2 Quartos com Área Gourmet',w:10,d:25,q:2,pool:0,area:60,tags:['2 quartos','Área gourmet','60 m²'],p:'22,90',u:'Czx3JP3'},
+ {id:'campo',n:'Casa de Campo em L',w:32,d:46,q:2,pool:1,area:105,tags:['2 quartos','Varanda','Gourmet','Piscina'],p:'34,90',u:'7yKgS8o',note:'Feita pra chácara'},
+ {id:'12x18',n:'Casa Térrea 12x18 com Jardim Interno',w:12,d:18,q:3,pool:0,tags:['3 quartos (1 suíte)','Jardim interno','Gourmet'],p:'29,90',u:'EzubXDt'},
+ {id:'piscina56',n:'Casa com Piscina 56m²',w:10,d:20,q:2,pool:1,area:56,tags:['2 quartos','Piscina','56 m²'],p:'27,90',u:'Npvhkrc'},
+ {id:'lateral',n:'Casa Térrea 10x20 com Piscina Lateral',w:10,d:20,q:2,pool:1,tags:['2 quartos (1 suíte)','Piscina','Gourmet'],p:'29,90',u:'ruSdDSj'},
+ {id:'geminadas',n:'2 Casas Geminadas 36m² cada',w:10,d:25,q:1,pool:0,area:36,tags:['2 casas','1 quarto cada','Boa pra renda'],p:'27,90',u:'u2u5PFi'},
+ {id:'embriao',n:'Casa Embrião 36m²',w:10,d:20,q:1,pool:0,area:36,tags:['1 quarto','Amplia depois','36 m²'],p:'19,90',u:'s5fPZa7'},
+ {id:'estreita',n:'Casa Estreita 5x25 43m²',w:5,d:25,q:2,pool:0,area:43,tags:['2 quartos','43 m²','Terreno estreito'],p:'19,90',u:'4kvA4EJ'},
+ {id:'10x25',n:'Casa Térrea 10x25 com Suíte e Piscina',w:10,d:25,q:2,pool:1,tags:['2 quartos (1 suíte)','Piscina','Gourmet'],p:'32,90',u:'KgdMxbO'},
+ {id:'compacta',n:'Casa Compacta 48m²',w:8,d:20,q:2,pool:0,area:48,tags:['2 quartos','48 m²','Econômica'],p:'21,90',u:'c4jsd9P'},
+ {id:'emL',n:'Casa em L com Suíte e Piscina',w:15,d:30,q:3,pool:1,tags:['3 quartos (1 suíte)','Piscina'],p:'34,90',u:'qVeshtL'}
+];
+const PRE=[[5,25],[8,20],[8,25],[10,20],[10,25],[12,18],[15,30],[32,46]];
+const Q=[['tanto','Tanto faz'],['1','1 quarto'],['2','2 quartos'],['3','3 quartos']];
+const PO=[['tanto','Tanto faz'],['sim','Com piscina'],['nao','Sem piscina']];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let st={w:10,d:20,q:'tanto',p:'tanto'};
+try{const s=JSON.parse(localStorage.getItem('terreno')||'null');if(s&&s.w&&s.d)st={...st,...s};}catch(e){}
+const fmt=n=>(Math.round(n*10)/10).toString().replace('.',',');
+
+function chips(el,opts,key){
+  $(el).innerHTML=opts.map(([v,l])=>`<button type="button" class="chip" data-k="${key}" data-v="${v}" aria-pressed="${st[key]===v}">${l}</button>`).join('');
+}
+function presets(){
+  $('presets').innerHTML=PRE.map(([w,d])=>`<button type="button" class="chip" data-w="${w}" data-d="${d}" aria-pressed="${st.w===w&&st.d===d}">${w}x${d}${w===32?' (chácara)':''}</button>`).join('');
+}
+const fitsQ=h=>st.q==='tanto'||(st.q==='3'?h.q>=3:h.q===+st.q);
+const fitsP=h=>st.p==='tanto'||(st.p==='sim'?h.pool:!h.pool);
+const fits=h=>h.w<=st.w+0.01&&h.d<=st.d+0.01;
+
+function card(h,near){
+  const why=near?`Projeto pra terreno <b>${h.w}x${h.d}</b>: falta ${[h.w>st.w?fmt(h.w-st.w)+' m de frente':'',h.d>st.d?fmt(h.d-st.d)+' m de fundo':''].filter(Boolean).join(' e ')}`
+    :`Projeto pra terreno <b>${h.w}x${h.d}</b>${h.note?' · '+esc(h.note):''}`;
+  return `<article class="card${near?' near':''}"><a class="pic" href="#casa-${h.id}"><img src="img/${h.id}.jpg" alt="Imagem 3D da ${esc(h.n)}" loading="lazy" width="720" height="540"><span class="play">Ver vídeo da casa</span></a>
+  <div class="in"><h3><a href="#casa-${h.id}">${esc(h.n)}</a></h3><div class="tags">${h.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>
+  <div class="fit">${why}</div>
+  <div class="buy"><span class="price">R$ ${h.p}</span><a class="btn" href="https://pay.kiwify.com.br/${h.u}" target="_blank" rel="noopener">Quero essa planta</a></div></div></article>`;
+}
+
+function draw(list){
+  const s=$('lot'),W=s.clientWidth,Hh=s.clientHeight;if(W<120||Hh<160)return;
+  const road=34,pad=40,top=44,availW=W-pad*2,availH=Hh-top-road-24;
+  const k=Math.min(availW/st.w,availH/st.d);
+  const lw=st.w*k,ld=st.d*k,x0=(W-lw)/2,y0=top+(availH-ld)/2;
+  const small=W<420;
+  let h=`<defs><pattern id="gr" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="var(--grass)"/><path d="M0 14L14 0" stroke="var(--grass2)" stroke-width="2"/></pattern></defs>`;
+  h+=`<rect x="0" y="${y0+ld+14}" width="${W}" height="${road}" fill="var(--road)"/><text x="${W/2}" y="${y0+ld+14+road/2+5}" text-anchor="middle" fill="#f6f4ee" font-family="Montserrat, Arial, sans-serif" font-weight="700" font-size="13" letter-spacing="3">RUA</text>`;
+  h+=`<rect x="${x0}" y="${y0}" width="${lw}" height="${ld}" fill="url(#gr)" stroke="#fff" stroke-width="2"/>`;
+  const fit=list.slice(0,3);
+  fit.forEach((f,i)=>{const fw=f.w*k,fd=f.d*k;const fx=x0+(lw-fw)/2,fy=y0+ld-fd;
+    h+=`<rect class="house" x="${fx}" y="${fy}" width="${fw}" height="${fd}" fill="none" stroke="var(--gold)" stroke-width="${i?1.5:2.5}" stroke-dasharray="${i?'5 4':'0'}" opacity="${i?.7:1}"/>`;});
+  if(fit[0]){const f=fit[0],fw=f.w*k,fd=f.d*k;h+=`<text x="${x0+lw/2}" y="${y0+ld-fd+20}" text-anchor="middle" fill="#fff" font-family="Montserrat, Arial, sans-serif" font-weight="600" font-size="${small?12:14}">projeto ${f.w}x${f.d}</text>`;}
+  const cy=y0-14;h+=`<line x1="${x0}" y1="${cy}" x2="${x0+lw}" y2="${cy}" stroke="var(--cota)" stroke-width="1.5"/><line x1="${x0}" y1="${cy-6}" x2="${x0}" y2="${cy+6}" stroke="var(--cota)"/><line x1="${x0+lw}" y1="${cy-6}" x2="${x0+lw}" y2="${cy+6}" stroke="var(--cota)"/><text x="${x0+lw/2}" y="${cy-6}" text-anchor="middle" fill="var(--cota)" font-family="Montserrat, Arial, sans-serif" font-weight="600" font-size="14">${fmt(st.w)} m</text>`;
+  const cx=x0-14;h+=`<line x1="${cx}" y1="${y0}" x2="${cx}" y2="${y0+ld}" stroke="var(--cota)" stroke-width="1.5"/><line x1="${cx-6}" y1="${y0}" x2="${cx+6}" y2="${y0}" stroke="var(--cota)"/><line x1="${cx-6}" y1="${y0+ld}" x2="${cx+6}" y2="${y0+ld}" stroke="var(--cota)"/><text x="${cx-8}" y="${y0+ld/2}" text-anchor="middle" fill="var(--cota)" font-family="Montserrat, Arial, sans-serif" font-weight="600" font-size="14" transform="rotate(-90 ${cx-8} ${y0+ld/2})">${fmt(st.d)} m</text>`;
+  s.innerHTML=h;
+}
+
+function render(){
+  try{localStorage.setItem('terreno',JSON.stringify(st));}catch(e){}
+  $('w').value=st.w;$('d').value=st.d;$('area').textContent=fmt(st.w*st.d);
+  chips('q',Q,'q');chips('p',PO,'p');presets();
+  const pref=H.filter(h=>fitsQ(h)&&fitsP(h));
+  const ok=pref.filter(fits).sort((a,b)=>b.w*b.d-a.w*a.d);
+  const near=pref.filter(h=>!fits(h)).sort((a,b)=>(Math.max(0,a.w-st.w)+Math.max(0,a.d-st.d))-(Math.max(0,b.w-st.w)+Math.max(0,b.d-st.d))).slice(0,ok.length?2:4);
+  $('count').textContent=ok.length;
+  $('rt').textContent=ok.length?`${ok.length} ${ok.length>1?'casas cabem':'casa cabe'} no seu terreno`:'Nenhuma casa cabe certinho';
+  $('rs').textContent=ok.length?'Da que mais aproveita o terreno pra menor.':'Veja as que chegam mais perto, ou mude os filtros.';
+  $('list').innerHTML=ok.length?ok.map(h=>card(h,false)).join(''):`<div class="empty">Com essas escolhas, nenhuma planta cabe em ${fmt(st.w)} x ${fmt(st.d)} m. Tente "Tanto faz" em quartos ou piscina.</div>`;
+  $('nearBox').innerHTML=near.length?`<div class="res-h" style="margin-top:26px"><h2 style="font-size:28px">Quase cabem</h2><p>Precisam de um pouco mais de terreno.</p></div><div class="grid">${near.map(h=>card(h,true)).join('')}</div>`:'';
+  draw(ok);
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.k){st[b.dataset.k]=b.dataset.v;render();}
+  else if(b.dataset.w){st.w=+b.dataset.w;st.d=+b.dataset.d;render();}
+  else if(b.dataset.step){const[k,dv]=b.dataset.step.split(',');st[k]=Math.max(k==='w'?3:5,Math.round((st[k]+ +dv)*2)/2);render();}
+});
+['w','d'].forEach(k=>$(k).addEventListener('input',e=>{const v=parseFloat(String(e.target.value).replace(',','.'));if(v>0&&v<=300){st[k]=v;const sel=document.activeElement;render();sel.focus();}}));
+const ro=new ResizeObserver(()=>render());ro.observe($('lot'));
+let lastY=0;
+function route(){
+  const m=location.hash.match(/^#casa-([\w-]+)$/);const h=m&&H.find(x=>x.id===m[1]);const det=$('det'),v=$('dv');
+  if(!h){if(det.classList.contains('on')){det.classList.remove('on');v.pause();document.body.style.overflow='';window.scrollTo(0,lastY);}return;}
+  if(!det.classList.contains('on'))lastY=window.scrollY;
+  $('dt').textContent=h.n;$('dbt').textContent=h.n;
+  $('dtags').innerHTML=h.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('');
+  const ok=fits(h);
+  $('dfit').className=ok?'ok':'no';
+  $('dfit').textContent=ok?`Cabe no seu terreno de ${fmt(st.w)} x ${fmt(st.d)} m. Projeto feito pra terreno ${h.w}x${h.d}.`
+    :`Projeto feito pra terreno ${h.w}x${h.d}. Seu terreno de ${fmt(st.w)} x ${fmt(st.d)} m é menor.`;
+  if(v.dataset.id!==h.id){v.dataset.id=h.id;v.poster=`vid/${h.id}.jpg`;v.src=`vid/${h.id}.mp4`;}
+  $('dimg').src=`img/${h.id}.jpg`;$('dimg').alt=`Imagem 3D da ${h.n}`;
+  $('dp').textContent=`R$ ${h.p}`;$('db').href=`https://pay.kiwify.com.br/${h.u}`;
+  det.classList.add('on');det.scrollTop=0;document.body.style.overflow='hidden';
+}
+window.addEventListener('hashchange',route);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('det').classList.contains('on'))location.hash='inicio';});
+render();route();
+}
+</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=id=>{const v=parseFloat(String($(id).value).replace(',','.'));return isFinite(v)&&v>0?v:0;};
+const br=(n,d=0)=>n.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const money=n=>'R$ '+br(n,2);
+
+/* ---- abas ---- */
+const TABS={casas:['Qual casa cabe no seu terreno?','Coloque a medida do seu terreno e veja na hora quais plantas foram feitas pra ele.'],
+  calc:['Calculadora de material','Quantos blocos, caixas de piso e latas de tinta o seu cômodo vai precisar.'],
+  obra:['Controle da sua obra','Anote cada gasto, veja quanto já foi em cada etapa e marque o que já ficou pronto.']};
+function tab(){
+  const h=location.hash.slice(1);
+  const t=h==='calculadora'?'calc':h==='minha-obra'?'obra':'casas';
+  for(const k of Object.keys(TABS))$('t-'+k).hidden=k!==t;
+  document.querySelectorAll('.tabs a').forEach(a=>{if(a.dataset.t===t)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
+  $('ht').textContent=TABS[t][0];$('hp').textContent=TABS[t][1];
+  if(t==='calc')calc();if(t==='obra')obra();
+}
+window.addEventListener('hashchange',tab);
+
+/* ---- calculadora ---- */
+let diag=false,teto=true;
+function calc(){
+  const c=num('cc'),l=num('cl'),h=num('ch'),po=Math.floor(num('cpo')),ja=Math.floor(num('cja'));
+  const [bl,bh]=$('cbl').value.split(',').map(Number);
+  const piso=c*l,par=Math.max(0,2*(c+l)*h-po*0.8*2.1-ja*1.2*1.2);
+  const bpm=1/((bl+0.01)*(bh+0.01)),blocos=Math.ceil(par*bpm*1.10);
+  const cx=num('ccx')||2,perda=diag?1.15:1.10,caixas=Math.ceil(piso*perda/cx);
+  const pint=par+(teto?piso:0),dem=Math.max(1,Math.floor(num('cdm'))||2),rd=num('crd')||250;
+  const litros=pint*dem/rd*18,latas=Math.ceil(litros/18),galoes=Math.ceil(litros/3.6);
+  const arg=Math.ceil(piso*perda*4/20);
+  $('cout').innerHTML=[
+    ['Área do piso',br(piso,1)+' m²',`Paredes: ${br(par,1)} m² (sem portas e janelas)`],
+    ['Blocos',br(blocos),`Cerca de ${br(bpm,1)} por m², com 10% de perda`],
+    ['Caixas de piso',br(caixas),`Caixa de ${br(cx,2)} m², com ${diag?15:10}% de perda`],
+    ['Argamassa colante',br(arg)+' sacos',`Sacos de 20 kg, cerca de 4 kg por m²`],
+    ['Tinta',latas+(latas>1?' latas':' lata')+' de 18 L',`Ou ${galoes} galões de 3,6 L · ${br(pint,1)} m² x ${dem} demãos`],
+  ].map(([a,b,c2])=>`<div class="out"><small>${a}</small><b>${b}</b><span>${c2}</span></div>`).join('');
+}
+['cc','cl','ch','cpo','cja','cbl','ccx','crd','cdm'].forEach(id=>$(id).addEventListener('input',calc));
+$('cdg').addEventListener('click',()=>{diag=!diag;$('cdg').setAttribute('aria-pressed',diag);calc();});
+$('ctt').addEventListener('click',()=>{teto=!teto;$('ctt').setAttribute('aria-pressed',teto);calc();});
+
+/* ---- minha obra ---- */
+const ET=['Preparação do terreno','Fundação','Paredes','Laje','Telhado','Água e esgoto','Elétrica','Reboco e contrapiso','Portas e janelas','Pisos','Louças e acabamento','Pintura','Área externa','Mão de obra','Projeto e documentos','Outros'];
+let ob={g:[],ok:[],orc:0};
+try{const s=JSON.parse(localStorage.getItem('minhaobra')||'null');if(s&&Array.isArray(s.g))ob={...ob,...s};}catch(e){}
+const save=()=>{try{localStorage.setItem('minhaobra',JSON.stringify(ob));}catch(e){}};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+$('oe').innerHTML=ET.map(e=>`<option>${e}</option>`).join('');
+$('od').value=today();
+if(ob.orc)$('ob').value=ob.orc;
+let undo=null;
+function obra(){
+  const tot=ob.g.reduce((s,x)=>s+x.v,0);
+  $('ot').textContent=money(tot);
+  const orc=ob.orc||0,pct=orc?tot/orc*100:0;
+  $('obb').style.width=Math.min(100,pct)+'%';$('obb').classList.toggle('over',pct>100);
+  $('obt').textContent=orc?`${br(pct)}% do planejado · ${pct>100?'passou '+money(tot-orc):'falta '+money(orc-tot)}`:'Coloque um valor pra acompanhar quanto já foi.';
+  const por={};ob.g.forEach(x=>por[x.e]=(por[x.e]||0)+x.v);
+  const mx=Math.max(1,...Object.values(por));
+  $('oet').innerHTML=Object.entries(por).sort((a,b)=>b[1]-a[1]).map(([e,v])=>`<div class="erow"><span>${esc(e)}</span><span class="bar"><i style="width:${v/mx*100}%"></i></span><b>${money(v)}</b></div>`).join('');
+  $('ol').innerHTML=ob.g.length?`<table class="gl"><tbody>${ob.g.slice().sort((a,b)=>b.d.localeCompare(a.d)||b.id-a.id).map(x=>`<tr><td>${esc(x.s)}<br><small>${esc(x.d.split('-').reverse().join('/'))} · ${esc(x.e)}</small></td><td class="v">${money(x.v)}</td><td><button type="button" class="del" data-del="${x.id}" aria-label="Apagar ${esc(x.s)}">×</button></td></tr>`).join('')}</tbody></table>`:'<p class="foot">Nenhum gasto ainda. Anote o primeiro ao lado.</p>';
+  const feitas=ET.slice(0,12);
+  $('ock').innerHTML=feitas.map((e,i)=>`<label><input type="checkbox" data-ck="${i}" ${ob.ok.includes(i)?'checked':''}>${i+1}. ${e}</label>`).join('');
+  const p=ob.ok.length/feitas.length*100;$('opb').style.width=p+'%';$('opt').textContent=`${ob.ok.length} de ${feitas.length} etapas prontas (${br(p)}%)`;
+}
+$('of').addEventListener('submit',e=>{e.preventDefault();const v=num('ov');const s=$('ods').value.trim();if(!v||!s)return;
+  ob.g.push({id:Date.now(),d:$('od').value||today(),e:$('oe').value,s,v});save();$('ods').value='';$('ov').value='';$('omsg').textContent='Gasto anotado.';obra();$('ods').focus();});
+$('ob').addEventListener('input',()=>{ob.orc=num('ob');save();obra();});
+document.addEventListener('click',e=>{
+  const d=e.target.closest('[data-del]');if(d){const i=ob.g.findIndex(x=>x.id==d.dataset.del);if(i>-1){undo=ob.g.splice(i,1)[0];save();obra();$('omsg').innerHTML='Gasto apagado. <button type="button" class="chip" id="oun">Desfazer</button>';}}
+  if(e.target.id==='oun'&&undo){ob.g.push(undo);undo=null;save();$('omsg').textContent='Gasto de volta.';obra();}
+});
+document.addEventListener('change',e=>{const c=e.target.closest('[data-ck]');if(!c)return;const i=+c.dataset.ck;ob.ok=c.checked?[...new Set([...ob.ok,i])]:ob.ok.filter(x=>x!==i);save();obra();});
+$('ocp').addEventListener('click',async()=>{
+  const linhas=['Data;Etapa;O que foi;Valor',...ob.g.map(x=>[x.d.split('-').reverse().join('/'),x.e,x.s.replace(/;/g,','),br(x.v,2)].join(';'))];
+  try{await navigator.clipboard.writeText(linhas.join('\n'));$('omsg').textContent='Planilha copiada. Cole no Excel, Google Planilhas ou no WhatsApp.';}
+  catch(err){$('omsg').textContent='Não deu pra copiar neste aparelho.';}
+});
+tab();
+}
+</script>
+</body>
+</html>
